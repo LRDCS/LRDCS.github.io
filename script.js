@@ -20,21 +20,29 @@
   const safeUrl = value => {
     try { const url = new URL(value, location.href); return ['http:', 'https:'].includes(url.protocol) || (url.protocol === 'file:' && !/^[a-z]+:/i.test(value)) ? url.href : ''; } catch { return ''; }
   };
-  const link = (label, url) => { const href = safeUrl(url); const external = /^https?:\/\//i.test(url); return href ? `<a class="section-link" href="${escape(href)}"${external ? ' target="_blank" rel="noopener noreferrer"' : ''}>${escape(label)} ↗</a>` : ''; };
+  const link = (label, url, className = 'section-link', accessibleLabel = '') => {
+    const href = safeUrl(url), external = /^https?:\/\//i.test(url);
+    if (!href) return '';
+    const contents = className === 'guide-link' ? '<span class="guide-symbol" aria-hidden="true">▤</span><span><strong>READ GUIDE</strong><small>Open documentation</small></span>' : escape(label);
+    return `<a class="${className}" href="${escape(href)}"${accessibleLabel ? ` aria-label="${escape(accessibleLabel)}"` : ''}${external ? ' target="_blank" rel="noopener noreferrer"' : ''}>${contents}</a>`;
+  };
   const tags = values => values.map(value => `<span class="tag">${escape(value)}</span>`).join('');
   const empty = (title, body) => `<div class="empty"><strong>${escape(title)}</strong>${escape(body)}</div>`;
-  const entries = items => items.map(item => `<article class="entry"><h3>${escape(item.title)}</h3><p>${escape(item.description)}</p>${item.url ? link(item.linkLabel || 'Open', item.url) : ''}</article>`).join('');
+  const entries = items => items.map(item => {
+    const guide = item.linkLabel?.toLowerCase() === 'read guide' || /^learning\//.test(item.url || '');
+    return `<article class="entry"><h3>${escape(item.title)}</h3><p>${escape(item.description)}</p>${item.url ? link(item.linkLabel || 'Open', item.url, guide ? 'guide-link' : 'section-link', guide ? `Read guide: ${item.title}` : '') : ''}</article>`;
+  }).join('');
   const cv = data.cvUrl ? link('View CV', data.cvUrl) : empty('CV coming soon', 'A CV has not been added yet. Qualifications and experience will appear here once supplied.');
   const sections = [
     {id:'about', file:'01 / about-me.txt', title:data.name ? `Hello, I’m ${data.name}.` : 'The person behind the screen.', label:'ABOUT & CV', tags:['Open-minded','Innovative','Fast learner'], body:`<p>${escape(data.introduction)}</p><p>${escape(data.aboutDescription)}</p>${cv}${data.links.map(item => link(item.label, item.url)).join('')}`, detail:'This is the place for a personal introduction, verified skills, experience, and contact links. Those details have not been added yet.'},
-    {id:'security', file:'02 / security-lab.bat', title:'NMAP & other things.', label:'CYBERSECURITY & LINUX', tags:['Cybersecurity','Linux','Learning notes'], body:`<p>A home for cybersecurity and Linux learning: the ideas, commands, and experiments worth returning to.</p>${empty('The lab notebook is waiting', 'No completed labs, certifications, or security experience have been listed yet.')}`, detail:'Future entries can describe the question, the environment, the steps taken, and what was learned. Specific evidence will matter more than a long list of tools.'},
+    {id:'security', file:'02 / security-lab.bat', title:'NMAP & other things.', label:'CYBERSECURITY & LINUX', tags:['Cybersecurity','Linux','Learning notes'], body:`<p>A home for cybersecurity and Linux learning: the ideas, commands, and experiments worth returning to.</p>${entries(data.securityNotes || []) || empty('The lab notebook is waiting', 'No completed labs, certifications, or security experience have been listed yet.')}`, detail:'Future entries can describe the question, the environment, the steps taken, and what was learned. Specific evidence will matter more than a long list of tools.'},
     {id:'games', file:'03 / game-dev.gd', title:'video games & development.', label:'GAME DEVELOPMENT', tags:['Game development','Experiments','Devlogs'], body:`<p>A workshop for game ideas, playable experiments, and the process behind them.</p>${entries(data.projects.filter(p => p.category === 'Games')) || empty('No games published here yet', 'When a real project is added, this folder will hold its screenshots, development notes, and playable or source links.')}`, detail:'A useful project page explains the idea, your contribution, the technical decisions, and what you would improve next.'},
     {id:'notes', file:'04 / learning.docx', title:'Note taking & tips.', label:'LEARNING', tags:['Programming','Reference','Things learned'], body:`<p>A growing reference shelf for explanations, useful discoveries, and technical rabbit holes.</p>${entries(data.notes) || empty('A fresh notebook', 'No articles have been added yet. Notes will be linked here as they are written.')}`, detail:'Notes do not need to be exhaustive tutorials. A clear explanation of one problem and its solution is a good place to start.'},
     {id:'archive', file:'05 / project-archive.rar', title:'Query any of my projects.', label:'PROJECT ARCHIVE', tags:['Programming','Games','Security'], body:`<p>Browse projects by area, or search for something specific.</p><div class="archive-widget"><label class="search-label">Search projects<input type="search" placeholder="Project name or keyword…" autocomplete="off"></label><div class="filter-row" aria-label="Filter projects">${['All','Programming','Games','Security'].map((v,i) => `<button type="button" data-filter="${v}" aria-pressed="${i===0}">${v}</button>`).join('')}</div><div class="project-results" aria-live="polite"></div></div>`, detail:'Only real projects are listed. There are no sample achievements or fabricated project statistics in this archive.'},
     {id:'now', file:'06 / currently.md', title:'Still figuring things out.', label:'ON MY DESK', tags:['In progress','Learning','Making time'], body:`<p>A quieter page for current work, learning goals, and whatever is getting my attention.</p>${entries(data.current) || empty('An update is on its way', 'Specific project updates and learning goals have not been added yet.')}`, detail:'This page can change as priorities change. It is a snapshot of the present, rather than a promise to finish everything at once.'}
   ];
   const container = document.querySelector('#sections');
-  container.innerHTML = sections.map(s => `<section class="content-section" id="${s.id}" aria-labelledby="heading-${s.id}"><div class="section-bar"><span>${fileLabel(s.file,s.id)}</span><span aria-hidden="true">─ □ ×</span></div><div class="section-body"><span class="status">${s.label}</span><h2 id="heading-${s.id}">${escape(s.title)}</h2><div>${tags(s.tags)}</div>${s.body}<button class="section-link" data-open="${s.id}">Open folder ↗</button><p class="detail-note" hidden>${escape(s.detail)}</p></div></section>`).join('');
+  container.innerHTML = sections.map(s => `<section class="content-section" id="${s.id}" aria-labelledby="heading-${s.id}"><div class="section-bar"><span>${fileLabel(s.file,s.id)}</span><span aria-hidden="true">─ □ ×</span></div><div class="section-body"><span class="status">${s.label}</span><h2 id="heading-${s.id}">${escape(s.title)}</h2><div>${tags(s.tags)}</div>${s.body}<p class="detail-note" hidden>${escape(s.detail)}</p></div></section>`).join('');
   const dialog = document.querySelector('#window');
   const dialogContent = document.querySelector('#window-content');
   let tooltipTimer, activeHelp;
@@ -107,7 +115,6 @@
     return true;
   }
   document.querySelectorAll('.desktop-icon,.sticky a').forEach(a => a.addEventListener('click', event => { if (!event.ctrlKey && !event.metaKey && !event.shiftKey && openFolder(a.hash.slice(1))) event.preventDefault(); }));
-  container.addEventListener('click', event => { const button = event.target.closest('[data-open]'); if (button && !openFolder(button.dataset.open)) button.closest('section').querySelector('.detail-note').hidden = false; });
   document.querySelector('#close-window').addEventListener('click', () => dialog.close());
   dialog.addEventListener('click', event => { const r = dialog.getBoundingClientRect(); if (event.target === dialog && (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom)) dialog.close(); });
   dialog.addEventListener('close', () => { hideHelp();previousFocus?.focus(); });

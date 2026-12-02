@@ -6,9 +6,13 @@ window.portfolio = {
   cvUrl: '', // Example: 'assets/cv.pdf' — add the actual file before setting this.
   links: [], // Example: { label: 'GitHub', url: 'https://github.com/YOUR_USERNAME' }
   projects: [],
+  securityNotes: [
+    { title: 'Understanding Nmap', description: 'My notes on networks, hosts, IP addresses, ports and the foundations of network mapping.', url: 'learning/nmap.html', linkLabel: 'Read guide' }
+  ],
   // Project example (replace with your real details):
   // { title: 'Project name', category: 'Programming', description: 'What you built and why.', url: 'https://...' }
   notes: [
+    { title: 'Understanding Nmap', description: 'Networks, ports, protocols and why Nmap is useful in cybersecurity.', url: 'learning/nmap.html', linkLabel: 'Read guide' },
     { title: 'Learning Git', description: 'Installing Git and learning status and commits while working on my computer science coursework game.', url: 'learning/git.html', linkLabel: 'Read guide' }
   ],
   // Note example: { title: 'Note title', description: 'A short summary.', url: 'https://...' }
