@@ -32,7 +32,7 @@
   const tags = values => values.map(value => `<span class="tag">${escape(value)}</span>`).join('');
   const empty = (title, body) => `<div class="empty"><strong>${escape(title)}</strong>${escape(body)}</div>`;
   const entries = items => items.map(item => {
-    const guide = item.linkLabel?.toLowerCase() === 'read guide' || /^learning\//.test(item.url || '');
+    const guide = item.actionStyle === 'button' || item.linkLabel?.toLowerCase() === 'read guide' || /^learning\//.test(item.url || '');
     return `<article class="entry"><h3>${escape(item.title)}</h3>${item.status ? `<span class="tag">${escape(item.status)}</span>` : ''}<p>${escape(item.description)}</p>${item.url ? link(item.linkLabel || 'Open', item.url, guide ? 'guide-link' : 'section-link', guide ? `${item.linkLabel || 'Read guide'}: ${item.title}` : '') : ''}</article>`;
   }).join('');
   const certificates = (data.certificates || []).map(item => {
